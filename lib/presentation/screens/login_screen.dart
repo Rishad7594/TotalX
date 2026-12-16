@@ -181,18 +181,19 @@ class LoginScreen extends StatelessWidget {
                 'Welcome',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
                   color: AppTheme.brandBlue,
                 ),
               ),
-              const SizedBox(height: 4),
               const Text(
                 AppConstants.appName,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: 30,
                   fontWeight: FontWeight.w700,
+                  height: 1.15,
                   letterSpacing: 1.1,
                   color: AppTheme.brandBlue,
                 ),

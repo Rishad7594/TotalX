@@ -31,10 +31,12 @@ void main() {
       expect(provider.hasMore, isFalse);
     });
 
-    test('searches users by name or phone number', () async {
-      await provider.applySearch('Martin');
-      expect(provider.users.length, 1);
-      expect(provider.users.first.name, 'Martin Dokidis');
+    test('searches users by starting letters of name words or phone number',
+        () async {
+      await provider.applySearch('m');
+      final names = provider.users.map((u) => u.name).toList();
+      expect(names, containsAll(['Martin Dokidis', 'Nolan Mango']));
+      expect(names, isNot(contains('Ruben Workman')));
 
       await provider.applySearch('9876543214');
       expect(provider.users.length, 1);

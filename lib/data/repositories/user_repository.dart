@@ -16,6 +16,25 @@ class PaginatedUsersResult {
   final Object? nextCursor;
 }
 
+/// Matches [user] when the full name, any word in the name, or any phone token
+/// starts with [rawQuery] (case-insensitive).
+bool _matchesUserQuery(UserModel user, String rawQuery) {
+  final query = rawQuery.trim().toLowerCase();
+  if (query.isEmpty) return true;
+
+  final name = user.name.toLowerCase();
+  if (name.startsWith(query)) return true;
+
+  final nameWords = name.split(RegExp(r'\s+'));
+  if (nameWords.any((word) => word.startsWith(query))) return true;
+
+  final phone = user.phoneNumber.toLowerCase();
+  if (phone.startsWith(query)) return true;
+
+  final phoneTokens = phone.split(RegExp(r'\s+'));
+  return phoneTokens.any((token) => token.startsWith(query));
+}
+
 /// Contract for fetching (with lazy loading) and creating user records.
 abstract class UserRepository {
   Future<PaginatedUsersResult> fetchUsers({
@@ -68,13 +87,9 @@ class FirestoreUserRepository implements UserRepository {
         .map((doc) => UserModel.fromMap(doc.id, doc.data()))
         .toList();
 
-    final normalizedQuery = searchQuery.trim().toLowerCase();
-    final filtered = normalizedQuery.isEmpty
+    final filtered = searchQuery.trim().isEmpty
         ? fetched
-        : fetched.where((u) {
-            return u.name.toLowerCase().contains(normalizedQuery) ||
-                u.phoneNumber.toLowerCase().contains(normalizedQuery);
-          }).toList();
+        : fetched.where((u) => _matchesUserQuery(u, searchQuery)).toList();
 
     return PaginatedUsersResult(
       users: filtered,
@@ -106,14 +121,11 @@ class InMemoryUserRepository implements UserRepository {
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
 
-    final normalizedQuery = searchQuery.trim().toLowerCase();
     Iterable<UserModel> filtered = _users;
 
-    if (normalizedQuery.isNotEmpty) {
-      filtered = filtered.where((user) {
-        return user.name.toLowerCase().contains(normalizedQuery) ||
-            user.phoneNumber.toLowerCase().contains(normalizedQuery);
-      });
+    if (searchQuery.trim().isNotEmpty) {
+      filtered =
+          filtered.where((user) => _matchesUserQuery(user, searchQuery));
     }
 
     if (sortFilter == AgeCategoryFilter.older) {
