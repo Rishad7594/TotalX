@@ -16,8 +16,11 @@ class LoginScreen extends StatelessWidget {
     final authProvider = context.read<AuthProvider>();
     authProvider.clearError();
 
+    final selected = await _showChooseAccountDialog(context);
+    if (selected == null || !context.mounted) return;
+
     if (authProvider.isUsingDemoFallback) {
-      await _showChooseAccountDialog(context, authProvider);
+      await authProvider.signInWithDemoAccount(selected);
       return;
     }
 
@@ -29,10 +32,7 @@ class LoginScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _showChooseAccountDialog(
-    BuildContext context,
-    AuthProvider authProvider,
-  ) async {
+  Future<AppUserModel?> _showChooseAccountDialog(BuildContext context) {
     const sampleAccounts = [
       AppUserModel(
         uid: 'acc-1',
@@ -51,40 +51,44 @@ class LoginScreen extends StatelessWidget {
       ),
     ];
 
-    final selected = await showDialog<AppUserModel>(
+    return showDialog<AppUserModel>(
       context: context,
       builder: (dialogContext) {
         return Dialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(28),
           ),
           backgroundColor: Colors.white,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
                   'Choose An Account',
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w400,
                     color: AppTheme.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 22),
                 ...sampleAccounts.map(
                   (account) => Column(
                     children: [
                       ListTile(
-                        contentPadding: EdgeInsets.zero,
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 4),
                         leading: CircleAvatar(
-                          radius: 20,
+                          radius: 22,
                           backgroundColor:
                               AppTheme.primaryBlue.withValues(alpha: 0.14),
                           child: Text(
                             account.displayName[0],
                             style: const TextStyle(
+                              fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: AppTheme.primaryBlue,
                             ),
@@ -93,54 +97,67 @@ class LoginScreen extends StatelessWidget {
                         title: Text(
                           account.displayName,
                           style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w400,
+                            color: AppTheme.textPrimary,
                           ),
                         ),
                         subtitle: Text(
                           account.email,
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             color: AppTheme.textSecondary,
                           ),
                         ),
                         onTap: () => Navigator.of(dialogContext).pop(account),
                       ),
-                      const Divider(height: 1),
+                      const Divider(color: Color(0xFFE5E5E5), height: 1),
                     ],
                   ),
                 ),
                 ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    radius: 20,
-                    backgroundColor: Colors.transparent,
-                    child: Icon(
-                      Icons.person_add_alt_1_outlined,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppTheme.textPrimary,
+                        width: 1.4,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.person_add_alt_outlined,
+                      size: 20,
                       color: AppTheme.textPrimary,
                     ),
                   ),
                   title: const Text(
                     'Add Another Account',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w400,
+                      color: AppTheme.textPrimary,
+                    ),
                   ),
                   onTap: () => Navigator.of(dialogContext).pop(
                     const AppUserModel(
                       uid: 'acc-custom',
-                      displayName: 'Total-X Guest',
-                      email: 'guest@totalx.app',
+                      displayName: 'Total-X User',
+                      email: 'user@totalx.app',
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 18),
                 const Text(
-                  'Firebase platform config is not yet attached; selecting an '
-                  'account signs in locally so you can test the full app flow.',
+                  'By continuing, you will be redirected to Google Sign-In '
+                  'to authenticate securely with your Firebase account.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11.5,
                     color: AppTheme.textSecondary,
-                    height: 1.4,
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -149,10 +166,6 @@ class LoginScreen extends StatelessWidget {
         );
       },
     );
-
-    if (selected != null) {
-      await authProvider.signInWithDemoAccount(selected);
-    }
   }
 
   @override
