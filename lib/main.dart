@@ -18,9 +18,7 @@ Future<void> main() async {
       ? FirebaseAuthRepository()
       : LocalDemoAuthRepository();
 
-  final userRepository = FirebaseInitializer.isInitialized
-      ? FirestoreUserRepository()
-      : InMemoryUserRepository();
+  final userRepository = LocalStorageUserRepository();
 
   runApp(
     TotalXApp(

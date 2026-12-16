@@ -4,14 +4,16 @@ import 'package:project/data/repositories/auth_repository.dart';
 import 'package:project/data/repositories/user_repository.dart';
 import 'package:project/main.dart';
 import 'package:project/presentation/providers/user_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  group('UserProvider', () {
-    late InMemoryUserRepository repository;
+  group('UserProvider with LocalStorageUserRepository', () {
+    late LocalStorageUserRepository repository;
     late UserProvider provider;
 
     setUp(() {
-      repository = InMemoryUserRepository();
+      SharedPreferences.setMockInitialValues({});
+      repository = LocalStorageUserRepository();
       provider = UserProvider(userRepository: repository);
     });
 
@@ -19,42 +21,11 @@ void main() {
       provider.dispose();
     });
 
-    test('loads initial page and lazily fetches more users', () async {
-      await provider.loadInitialUsers();
-
-      expect(provider.users.length, 10);
-      expect(provider.hasMore, isTrue);
-
-      await provider.loadMoreUsers();
-
-      expect(provider.users.length, 18);
-      expect(provider.hasMore, isFalse);
-    });
-
-    test('searches users by starting letters of name words or phone number',
+    test('starts empty with no static users and persists added users',
         () async {
-      await provider.applySearch('m');
-      final names = provider.users.map((u) => u.name).toList();
-      expect(names, containsAll(['Martin Dokidis', 'Nolan Mango']));
-      expect(names, isNot(contains('Ruben Workman')));
-
-      await provider.applySearch('9876543214');
-      expect(provider.users.length, 1);
-      expect(provider.users.first.name, 'Anika Saris');
-    });
-
-    test('filters users by age category (Older > 60, Younger < 60)', () async {
-      await provider.setSortFilter(AgeCategoryFilter.older);
-      expect(provider.users, isNotEmpty);
-      expect(provider.users.every((u) => u.age > 60), isTrue);
-
-      await provider.setSortFilter(AgeCategoryFilter.younger);
-      expect(provider.users, isNotEmpty);
-      expect(provider.users.every((u) => u.age < 60), isTrue);
-    });
-
-    test('adds a new user and refreshes list', () async {
       await provider.loadInitialUsers();
+      expect(provider.users, isEmpty);
+
       final saved = await provider.addUser(
         name: 'Sam Curren',
         phoneNumber: '+91 9998887776',
@@ -62,9 +33,88 @@ void main() {
       );
 
       expect(saved, isTrue);
+      expect(provider.users.length, 1);
       expect(provider.users.first.name, 'Sam Curren');
-      expect(provider.users.first.phoneNumber, '+91 9998887776');
-      expect(provider.users.first.age, 43);
+
+      // Verify persistence in a fresh provider instance reading SharedPreferences.
+      final freshProvider = UserProvider(
+        userRepository: LocalStorageUserRepository(),
+      );
+      await freshProvider.loadInitialUsers();
+      expect(freshProvider.users.length, 1);
+      expect(freshProvider.users.first.name, 'Sam Curren');
+      freshProvider.dispose();
+    });
+
+    test('loads initial page and lazily fetches more users', () async {
+      for (var i = 1; i <= 15; i++) {
+        await repository.addUser(
+          UserModel(
+            id: '',
+            name: 'User $i',
+            phoneNumber: '+91 90000000${i.toString().padLeft(2, '0')}',
+            age: 20 + i,
+            createdAt: DateTime.now(),
+          ),
+        );
+      }
+
+      await provider.loadInitialUsers();
+      expect(provider.users.length, 10);
+      expect(provider.hasMore, isTrue);
+
+      await provider.loadMoreUsers();
+      expect(provider.users.length, 15);
+      expect(provider.hasMore, isFalse);
+    });
+
+    test('searches users by starting letters of name words or phone number',
+        () async {
+      await provider.addUser(
+        name: 'Martin Dokidis',
+        phoneNumber: '+91 9876543210',
+        age: 34,
+      );
+      await provider.addUser(
+        name: 'Nolan Mango',
+        phoneNumber: '+91 9876543211',
+        age: 66,
+      );
+      await provider.addUser(
+        name: 'Ruben Workman',
+        phoneNumber: '+91 9876543214',
+        age: 45,
+      );
+
+      await provider.applySearch('m');
+      final names = provider.users.map((u) => u.name).toList();
+      expect(names, containsAll(['Martin Dokidis', 'Nolan Mango']));
+      expect(names, isNot(contains('Ruben Workman')));
+
+      await provider.applySearch('9876543214');
+      expect(provider.users.length, 1);
+      expect(provider.users.first.name, 'Ruben Workman');
+    });
+
+    test('filters users by age category (Older > 60, Younger < 60)', () async {
+      await provider.addUser(
+        name: 'Senior User',
+        phoneNumber: '+91 9111111111',
+        age: 68,
+      );
+      await provider.addUser(
+        name: 'Young User',
+        phoneNumber: '+91 9222222222',
+        age: 28,
+      );
+
+      await provider.setSortFilter(AgeCategoryFilter.older);
+      expect(provider.users.length, 1);
+      expect(provider.users.first.name, 'Senior User');
+
+      await provider.setSortFilter(AgeCategoryFilter.younger);
+      expect(provider.users.length, 1);
+      expect(provider.users.first.name, 'Young User');
     });
   });
 

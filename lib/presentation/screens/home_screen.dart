@@ -225,15 +225,19 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (userProvider.users.isEmpty) {
+      final hasFilters = userProvider.searchQuery.trim().isNotEmpty ||
+          userProvider.sortFilter != AgeCategoryFilter.all;
       return RefreshIndicator(
         onRefresh: userProvider.loadInitialUsers,
         child: ListView(
-          children: const [
-            SizedBox(height: 120),
+          children: [
+            const SizedBox(height: 120),
             Center(
               child: Text(
-                'No users found',
-                style: TextStyle(
+                hasFilters
+                    ? 'No matching users found'
+                    : 'No users yet. Tap + to add a user.',
+                style: const TextStyle(
                   fontSize: 15,
                   color: AppTheme.textSecondary,
                 ),

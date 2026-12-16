@@ -66,6 +66,7 @@ class UserModel {
 
   Map<String, dynamic> toMap() {
     return {
+      'id': id,
       'name': name,
       'phoneNumber': phoneNumber,
       'age': age,
@@ -77,7 +78,7 @@ class UserModel {
 
   factory UserModel.fromMap(String id, Map<String, dynamic> map) {
     return UserModel(
-      id: id,
+      id: id.isNotEmpty ? id : ((map['id'] as String?) ?? ''),
       name: (map['name'] as String?) ?? '',
       phoneNumber: (map['phoneNumber'] as String?) ?? '',
       age: (map['age'] as num?)?.toInt() ?? 0,
