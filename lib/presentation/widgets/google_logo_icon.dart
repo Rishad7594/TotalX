@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Draws the four-color Google "G" mark without external SVG/network assets.
 class GoogleLogoIcon extends StatelessWidget {
   const GoogleLogoIcon({super.key, this.size = 22});
 
