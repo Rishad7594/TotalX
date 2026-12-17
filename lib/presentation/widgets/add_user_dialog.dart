@@ -135,7 +135,6 @@ class _AddUserDialogState extends State<AddUserDialog> {
               TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(hintText: 'Sam Curren'),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Please enter a name';
@@ -148,7 +147,6 @@ class _AddUserDialogState extends State<AddUserDialog> {
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(hintText: '+91 9876543210'),
                 validator: (value) {
                   final trimmed = value?.trim() ?? '';
                   if (trimmed.isEmpty) {
@@ -165,7 +163,6 @@ class _AddUserDialogState extends State<AddUserDialog> {
               TextFormField(
                 controller: _ageController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(hintText: '43'),
                 validator: (value) {
                   final parsed = int.tryParse((value ?? '').trim());
                   if (parsed == null || parsed <= 0 || parsed > 130) {

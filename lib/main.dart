@@ -51,7 +51,7 @@ class TotalXApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-        title: 'Total-X',
+        title: 'TotalX',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         home: const _AuthGate(),
