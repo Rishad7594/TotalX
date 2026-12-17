@@ -58,6 +58,10 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 500),
+        reverseDuration: Duration(milliseconds: 450),
+      ),
       builder: (_) => const AddUserDialog(),
     );
   }
