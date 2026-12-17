@@ -133,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen>
         children: [
           _TopLocationHeader(
             locationLabel: _locationLabel,
+            showLocationArrow: _locationStatus != LocationStatus.granted,
             onRefreshLocation: _handleLocationTap,
             onSignOut: () => context.read<AuthProvider>().signOut(),
           ),
@@ -337,11 +338,13 @@ class _HomeScreenState extends State<HomeScreen>
 class _TopLocationHeader extends StatelessWidget {
   const _TopLocationHeader({
     required this.locationLabel,
+    required this.showLocationArrow,
     required this.onRefreshLocation,
     required this.onSignOut,
   });
 
   final String locationLabel;
+  final bool showLocationArrow;
   final VoidCallback onRefreshLocation;
   final VoidCallback onSignOut;
 
@@ -379,19 +382,31 @@ class _TopLocationHeader extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (showLocationArrow) ...[
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: Colors.white70,
+                          size: 20,
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
-              IconButton(
-                onPressed: onSignOut,
-                tooltip: 'Sign out',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                icon: const Icon(
-                  Icons.logout,
-                  color: Colors.white70,
-                  size: 20,
+              SizedBox(
+                width: 48,
+                height: 32,
+                child: IconButton(
+                  onPressed: onSignOut,
+                  tooltip: 'Sign out',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  icon: const Icon(
+                    Icons.logout,
+                    color: Colors.white70,
+                    size: 20,
+                  ),
                 ),
               ),
             ],

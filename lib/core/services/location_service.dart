@@ -28,7 +28,7 @@ class LocationService {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         return const LocationResult(
-          label: 'Location off (Tap to enable)',
+          label: 'Location off',
           status: LocationStatus.serviceDisabled,
         );
       }
@@ -40,14 +40,14 @@ class LocationService {
 
       if (permission == LocationPermission.denied) {
         return const LocationResult(
-          label: 'Tap to allow location',
+          label: 'Location denied',
           status: LocationStatus.denied,
         );
       }
 
       if (permission == LocationPermission.deniedForever) {
         return const LocationResult(
-          label: 'Location blocked (Tap for settings)',
+          label: 'Location denied',
           status: LocationStatus.deniedForever,
         );
       }
