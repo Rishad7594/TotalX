@@ -6,7 +6,6 @@ class AppConstants {
   static const String appIconAsset = 'assets/app_icon.png';
   static const String loginIllustrationAsset =
       'assets/Modern Digital Payment Illustration.png';
-  static const String defaultLocation = 'Nilambur';
 
   /// Number of user records fetched per lazy-loading page.
   static const int usersPageSize = 10;

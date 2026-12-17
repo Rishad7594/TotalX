@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/constants/app_constants.dart';
+import '../../core/services/location_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/user_model.dart';
 import '../providers/auth_provider.dart';
@@ -23,15 +23,25 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final LocationService _locationService = const LocationService();
+
+  String _locationLabel = 'Locating...';
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    _loadCurrentLocation();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<UserProvider>().loadInitialUsers();
     });
+  }
+
+  Future<void> _loadCurrentLocation() async {
+    final label = await _locationService.fetchCurrentLocationLabel();
+    if (!mounted) return;
+    setState(() => _locationLabel = label);
   }
 
   void _onScroll() {
@@ -92,6 +102,8 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Column(
         children: [
           _TopLocationHeader(
+            locationLabel: _locationLabel,
+            onRefreshLocation: _loadCurrentLocation,
             onSignOut: () => context.read<AuthProvider>().signOut(),
           ),
           Padding(
@@ -293,8 +305,14 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _TopLocationHeader extends StatelessWidget {
-  const _TopLocationHeader({required this.onSignOut});
+  const _TopLocationHeader({
+    required this.locationLabel,
+    required this.onRefreshLocation,
+    required this.onSignOut,
+  });
 
+  final String locationLabel;
+  final VoidCallback onRefreshLocation;
   final VoidCallback onSignOut;
 
   @override
@@ -308,21 +326,33 @@ class _TopLocationHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              const Icon(
-                Icons.location_on,
-                color: Colors.white,
-                size: 20,
-              ),
-              const SizedBox(width: 6),
-              const Text(
-                AppConstants.defaultLocation,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+              Expanded(
+                child: InkWell(
+                  onTap: onRefreshLocation,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.location_on,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          locationLabel,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const Spacer(),
               IconButton(
                 onPressed: onSignOut,
                 tooltip: 'Sign out',
