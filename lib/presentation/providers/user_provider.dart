@@ -21,8 +21,22 @@ class UserProvider extends ChangeNotifier {
   Object? _nextCursor;
   String _searchQuery = '';
   AgeCategoryFilter _sortFilter = AgeCategoryFilter.all;
+  String? _accountId;
   String? _errorMessage;
   Timer? _searchDebounce;
+
+  /// Updates the active signed-in account scope and resets cached list state.
+  void setAccountScope(String? accountId) {
+    if (_accountId == accountId) return;
+    _accountId = accountId;
+    _searchDebounce?.cancel();
+    _users.clear();
+    _nextCursor = null;
+    _hasMore = true;
+    _searchQuery = '';
+    _sortFilter = AgeCategoryFilter.all;
+    _errorMessage = null;
+  }
 
   List<UserModel> get users => List.unmodifiable(_users);
   bool get isLoading => _isLoading;
@@ -46,6 +60,7 @@ class UserProvider extends ChangeNotifier {
         limit: AppConstants.usersPageSize,
         searchQuery: _searchQuery,
         sortFilter: _sortFilter,
+        accountId: _accountId,
       );
       _users
         ..clear()
@@ -73,6 +88,7 @@ class UserProvider extends ChangeNotifier {
         cursor: _nextCursor,
         searchQuery: _searchQuery,
         sortFilter: _sortFilter,
+        accountId: _accountId,
       );
       _users.addAll(result.users);
       _hasMore = result.hasMore;
@@ -128,7 +144,7 @@ class UserProvider extends ChangeNotifier {
         localImagePath: localImagePath,
         createdAt: DateTime.now(),
       );
-      await _userRepository.addUser(newUser);
+      await _userRepository.addUser(newUser, accountId: _accountId);
       _isSaving = false;
       await loadInitialUsers();
       return true;

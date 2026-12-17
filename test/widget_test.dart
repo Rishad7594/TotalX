@@ -116,6 +116,25 @@ void main() {
       expect(provider.users.length, 1);
       expect(provider.users.first.name, 'Young User');
     });
+
+    test('isolates stored users per signed-in Google account', () async {
+      provider.setAccountScope('google-uid-1');
+      await provider.addUser(
+        name: 'Account One User',
+        phoneNumber: '+91 9000000001',
+        age: 30,
+      );
+      expect(provider.users.length, 1);
+
+      provider.setAccountScope('google-uid-2');
+      await provider.loadInitialUsers();
+      expect(provider.users, isEmpty);
+
+      provider.setAccountScope('google-uid-1');
+      await provider.loadInitialUsers();
+      expect(provider.users.length, 1);
+      expect(provider.users.first.name, 'Account One User');
+    });
   });
 
   testWidgets('LoginScreen renders Total-X branding and Google sign-in button',

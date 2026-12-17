@@ -86,26 +86,34 @@ abstract class UserRepository {
     Object? cursor,
     String searchQuery = '',
     AgeCategoryFilter sortFilter = AgeCategoryFilter.all,
+    String? accountId,
   });
 
-  Future<UserModel> addUser(UserModel user);
+  Future<UserModel> addUser(UserModel user, {String? accountId});
 }
 
-/// Persistent local storage implementation backed by [SharedPreferences].
+/// Persistent local storage implementation backed by [SharedPreferences],
+/// scoped per signed-in Google account.
 class LocalStorageUserRepository implements UserRepository {
   LocalStorageUserRepository({SharedPreferences? preferences})
       : _preferences = preferences;
 
-  static const String _storageKey = 'totalx_users_v1';
+  static const String _storageKeyPrefix = 'totalx_users_v1';
 
   final SharedPreferences? _preferences;
 
   Future<SharedPreferences> get _prefs async =>
       _preferences ?? await SharedPreferences.getInstance();
 
-  Future<List<UserModel>> _loadAll() async {
+  String _storageKeyFor(String? accountId) {
+    final scope =
+        (accountId == null || accountId.isEmpty) ? 'default' : accountId;
+    return '${_storageKeyPrefix}_$scope';
+  }
+
+  Future<List<UserModel>> _loadAll(String? accountId) async {
     final prefs = await _prefs;
-    final raw = prefs.getString(_storageKey);
+    final raw = prefs.getString(_storageKeyFor(accountId));
     if (raw == null || raw.isEmpty) return [];
 
     final decoded = jsonDecode(raw) as List<dynamic>;
@@ -114,10 +122,10 @@ class LocalStorageUserRepository implements UserRepository {
         .toList();
   }
 
-  Future<void> _saveAll(List<UserModel> users) async {
+  Future<void> _saveAll(List<UserModel> users, String? accountId) async {
     final prefs = await _prefs;
     final encoded = jsonEncode(users.map((u) => u.toMap()).toList());
-    await prefs.setString(_storageKey, encoded);
+    await prefs.setString(_storageKeyFor(accountId), encoded);
   }
 
   @override
@@ -126,8 +134,9 @@ class LocalStorageUserRepository implements UserRepository {
     Object? cursor,
     String searchQuery = '',
     AgeCategoryFilter sortFilter = AgeCategoryFilter.all,
+    String? accountId,
   }) async {
-    final users = await _loadAll();
+    final users = await _loadAll(accountId);
     return _filterAndPaginateUsers(
       users,
       limit: limit,
@@ -138,13 +147,13 @@ class LocalStorageUserRepository implements UserRepository {
   }
 
   @override
-  Future<UserModel> addUser(UserModel user) async {
-    final users = await _loadAll();
+  Future<UserModel> addUser(UserModel user, {String? accountId}) async {
+    final users = await _loadAll(accountId);
     final created = user.copyWith(
       id: 'user_${DateTime.now().microsecondsSinceEpoch}',
     );
     users.insert(0, created);
-    await _saveAll(users);
+    await _saveAll(users, accountId);
     return created;
   }
 }
@@ -152,9 +161,17 @@ class LocalStorageUserRepository implements UserRepository {
 /// In-memory repository (empty by default) for unit/widget tests.
 class InMemoryUserRepository implements UserRepository {
   InMemoryUserRepository({List<UserModel>? initialUsers})
-      : _users = List<UserModel>.from(initialUsers ?? const []);
+      : _usersByAccount = {
+          if (initialUsers != null) 'default': List<UserModel>.from(initialUsers),
+        };
 
-  final List<UserModel> _users;
+  final Map<String, List<UserModel>> _usersByAccount;
+
+  List<UserModel> _bucketFor(String? accountId) {
+    final key =
+        (accountId == null || accountId.isEmpty) ? 'default' : accountId;
+    return _usersByAccount.putIfAbsent(key, () => []);
+  }
 
   @override
   Future<PaginatedUsersResult> fetchUsers({
@@ -162,9 +179,10 @@ class InMemoryUserRepository implements UserRepository {
     Object? cursor,
     String searchQuery = '',
     AgeCategoryFilter sortFilter = AgeCategoryFilter.all,
+    String? accountId,
   }) async {
     return _filterAndPaginateUsers(
-      _users,
+      _bucketFor(accountId),
       limit: limit,
       cursor: cursor,
       searchQuery: searchQuery,
@@ -173,11 +191,11 @@ class InMemoryUserRepository implements UserRepository {
   }
 
   @override
-  Future<UserModel> addUser(UserModel user) async {
+  Future<UserModel> addUser(UserModel user, {String? accountId}) async {
     final created = user.copyWith(
       id: 'user_${DateTime.now().microsecondsSinceEpoch}',
     );
-    _users.insert(0, created);
+    _bucketFor(accountId).insert(0, created);
     return created;
   }
 }

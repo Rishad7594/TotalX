@@ -46,8 +46,14 @@ class TotalXApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => AuthProvider(authRepository: authRepository),
         ),
-        ChangeNotifierProvider(
+        ChangeNotifierProxyProvider<AuthProvider, UserProvider>(
           create: (_) => UserProvider(userRepository: userRepository),
+          update: (_, auth, userProvider) {
+            final provider =
+                userProvider ?? UserProvider(userRepository: userRepository);
+            provider.setAccountScope(auth.currentUser?.uid);
+            return provider;
+          },
         ),
       ],
       child: MaterialApp(
