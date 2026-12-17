@@ -118,17 +118,14 @@ void main() {
     });
   });
 
-  testWidgets('SplashScreen transitions to LoginScreen', (tester) async {
+  testWidgets('LoginScreen renders Total-X branding and Google sign-in button',
+      (tester) async {
     await tester.pumpWidget(
       TotalXApp(
         authRepository: LocalDemoAuthRepository(),
         userRepository: InMemoryUserRepository(),
       ),
     );
-
-    expect(find.text('TOTAL-X'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pumpAndSettle();
 
     expect(find.text('Login or create an Account'), findsOneWidget);
     expect(find.text('Welcome'), findsOneWidget);
