@@ -3,6 +3,7 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'TOTAL-X';
+  static const String appIconAsset = 'assets/app_icon.png';
   static const String loginIllustrationAsset =
       'assets/Modern Digital Payment Illustration.png';
   static const String defaultLocation = 'Nilambur';

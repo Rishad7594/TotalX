@@ -9,6 +9,7 @@ import 'presentation/providers/auth_provider.dart';
 import 'presentation/providers/user_provider.dart';
 import 'presentation/screens/home_screen.dart';
 import 'presentation/screens/login_screen.dart';
+import 'presentation/screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,10 +35,12 @@ class TotalXApp extends StatelessWidget {
     super.key,
     required this.authRepository,
     required this.userRepository,
+    this.showSplash = true,
   });
 
   final AuthRepository authRepository;
   final UserRepository userRepository;
+  final bool showSplash;
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +57,34 @@ class TotalXApp extends StatelessWidget {
         title: 'Total-X',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        home: const _AuthGate(),
+        home: showSplash ? const _SplashGate() : const _AuthGate(),
       ),
     );
+  }
+}
+
+class _SplashGate extends StatefulWidget {
+  const _SplashGate();
+
+  @override
+  State<_SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<_SplashGate> {
+  bool _showSplash = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_showSplash) {
+      return SplashScreen(
+        onFinished: () {
+          if (mounted) {
+            setState(() => _showSplash = false);
+          }
+        },
+      );
+    }
+    return const _AuthGate();
   }
 }
 
