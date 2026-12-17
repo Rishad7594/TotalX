@@ -394,19 +394,16 @@ class _TopLocationHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(
-                width: 48,
-                height: 32,
-                child: IconButton(
-                  onPressed: onSignOut,
-                  tooltip: 'Sign out',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: const Icon(
-                    Icons.logout,
-                    color: Colors.white70,
-                    size: 20,
-                  ),
+              IconButton(
+                onPressed: onSignOut,
+                tooltip: 'Sign out',
+                padding: EdgeInsets.zero,
+                alignment: Alignment.centerRight,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                icon: const Icon(
+                  Icons.logout,
+                  color: Colors.white70,
+                  size: 20,
                 ),
               ),
             ],
