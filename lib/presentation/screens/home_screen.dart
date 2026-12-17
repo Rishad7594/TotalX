@@ -20,16 +20,20 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final LocationService _locationService = const LocationService();
 
   String _locationLabel = 'Locating...';
+  LocationStatus _locationStatus = LocationStatus.granted;
+  bool _pendingSettingsRefresh = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onScroll);
     _loadCurrentLocation();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -38,10 +42,35 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _pendingSettingsRefresh) {
+      _pendingSettingsRefresh = false;
+      _loadCurrentLocation();
+    }
+  }
+
   Future<void> _loadCurrentLocation() async {
-    final label = await _locationService.fetchCurrentLocationLabel();
+    final result = await _locationService.fetchCurrentLocation();
     if (!mounted) return;
-    setState(() => _locationLabel = label);
+    setState(() {
+      _locationLabel = result.label;
+      _locationStatus = result.status;
+    });
+  }
+
+  Future<void> _handleLocationTap() async {
+    if (_locationStatus == LocationStatus.deniedForever) {
+      _pendingSettingsRefresh = true;
+      await _locationService.openAppSettings();
+      return;
+    }
+    if (_locationStatus == LocationStatus.serviceDisabled) {
+      _pendingSettingsRefresh = true;
+      await _locationService.openLocationSettings();
+      return;
+    }
+    await _loadCurrentLocation();
   }
 
   void _onScroll() {
@@ -80,6 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     _scrollController
       ..removeListener(_onScroll)
@@ -103,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _TopLocationHeader(
             locationLabel: _locationLabel,
-            onRefreshLocation: _loadCurrentLocation,
+            onRefreshLocation: _handleLocationTap,
             onSignOut: () => context.read<AuthProvider>().signOut(),
           ),
           Padding(

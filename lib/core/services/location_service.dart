@@ -1,15 +1,36 @@
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
+enum LocationStatus {
+  granted,
+  serviceDisabled,
+  denied,
+  deniedForever,
+  error,
+}
+
+class LocationResult {
+  const LocationResult({
+    required this.label,
+    required this.status,
+  });
+
+  final String label;
+  final LocationStatus status;
+}
+
 /// Resolves the user's current city/locality name using GPS + reverse geocoding.
 class LocationService {
   const LocationService();
 
-  Future<String> fetchCurrentLocationLabel() async {
+  Future<LocationResult> fetchCurrentLocation() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        return 'Location off';
+        return const LocationResult(
+          label: 'Location off (Tap to enable)',
+          status: LocationStatus.serviceDisabled,
+        );
       }
 
       var permission = await Geolocator.checkPermission();
@@ -17,9 +38,18 @@ class LocationService {
         permission = await Geolocator.requestPermission();
       }
 
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return 'Location denied';
+      if (permission == LocationPermission.denied) {
+        return const LocationResult(
+          label: 'Tap to allow location',
+          status: LocationStatus.denied,
+        );
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        return const LocationResult(
+          label: 'Location blocked (Tap for settings)',
+          status: LocationStatus.deniedForever,
+        );
       }
 
       final position = await Geolocator.getCurrentPosition(
@@ -44,15 +74,28 @@ class LocationService {
         ];
         for (final value in candidates) {
           if (value != null && value.trim().isNotEmpty) {
-            return value.trim();
+            return LocationResult(
+              label: value.trim(),
+              status: LocationStatus.granted,
+            );
           }
         }
       }
 
-      return '${position.latitude.toStringAsFixed(2)}, '
-          '${position.longitude.toStringAsFixed(2)}';
+      return LocationResult(
+        label: '${position.latitude.toStringAsFixed(2)}, '
+            '${position.longitude.toStringAsFixed(2)}',
+        status: LocationStatus.granted,
+      );
     } catch (_) {
-      return 'Location unavailable';
+      return const LocationResult(
+        label: 'Location unavailable',
+        status: LocationStatus.error,
+      );
     }
   }
+
+  Future<bool> openAppSettings() => Geolocator.openAppSettings();
+
+  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
 }
