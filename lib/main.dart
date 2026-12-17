@@ -12,7 +12,10 @@ import 'presentation/screens/login_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await FirebaseInitializer.initialize();
+  await Future.wait([
+    FirebaseInitializer.initialize(),
+    Future<void>.delayed(const Duration(seconds: 3)),
+  ]);
 
   final authRepository = FirebaseInitializer.isInitialized
       ? FirebaseAuthRepository()
