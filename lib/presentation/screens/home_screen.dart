@@ -54,9 +54,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openAddUserDialog() async {
-    await showDialog<void>(
+    await showModalBottomSheet<void>(
       context: context,
-      barrierDismissible: false,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => const AddUserDialog(),
     );
   }
